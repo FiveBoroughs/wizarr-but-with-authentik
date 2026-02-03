@@ -1,0 +1,25 @@
+{
+  "name": "invite-portal-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node --enable-source-maps --import=tsx src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^9.3.0",
+    "@fastify/cors": "^9.0.0",
+    "@fastify/session": "^10.8.0",
+    "@jellyfin/sdk": "^0.13.0",
+    "fastify": "^4.28.1",
+    "nanoid": "^5.0.7",
+    "openid-client": "^5.7.0",
+    "pg": "^8.11.5",
+    "redis": "^4.7.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.15.7",
+    "typescript": "^5.5.4"
+  }
+}

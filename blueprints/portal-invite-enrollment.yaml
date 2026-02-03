@@ -1,0 +1,158 @@
+# Portal - Invitation Enrollment Blueprint
+version: 1
+metadata:
+  name: Portal - Invitation Enrollment
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+entries:
+  - identifiers:
+      slug: portal-invite-enrollment
+    model: authentik_flows.flow
+    id: flow
+    attrs:
+      name: Portal Invite Enrollment
+      title: Welcome! Complete your enrollment
+      designation: enrollment
+      authentication: require_unauthenticated
+
+  - identifiers:
+      name: portal-invite-stage
+    id: invitation-stage
+    model: authentik_stages_invitation.invitationstage
+    attrs:
+      continue_flow_without_invitation: false
+
+  - identifiers:
+      name: portal-invite-field-username
+    id: prompt-field-username
+    model: authentik_stages_prompt.prompt
+    attrs:
+      field_key: username
+      label: Username
+      type: username
+      required: true
+      placeholder: Username
+      placeholder_expression: false
+      order: 0
+
+  - identifiers:
+      name: portal-invite-field-password
+    id: prompt-field-password
+    model: authentik_stages_prompt.prompt
+    attrs:
+      field_key: password
+      label: Password
+      type: password
+      required: true
+      placeholder: Password
+      placeholder_expression: false
+      order: 1
+
+  - identifiers:
+      name: portal-invite-field-password-repeat
+    id: prompt-field-password-repeat
+    model: authentik_stages_prompt.prompt
+    attrs:
+      field_key: password_repeat
+      label: Confirm password
+      type: password
+      required: true
+      placeholder: Confirm password
+      placeholder_expression: false
+      order: 2
+
+  - identifiers:
+      name: portal-invite-field-name
+    id: prompt-field-name
+    model: authentik_stages_prompt.prompt
+    attrs:
+      field_key: name
+      label: Full name
+      type: text
+      required: true
+      placeholder: Full name
+      placeholder_expression: false
+      order: 0
+
+  - identifiers:
+      name: portal-invite-field-email
+    id: prompt-field-email
+    model: authentik_stages_prompt.prompt
+    attrs:
+      field_key: email
+      label: Email
+      type: email
+      required: true
+      placeholder: Email
+      placeholder_expression: false
+      order: 1
+
+  - identifiers:
+      name: portal-invite-prompt-credentials
+    id: prompt-stage-credentials
+    model: authentik_stages_prompt.promptstage
+    attrs:
+      fields:
+        - !KeyOf prompt-field-username
+        - !KeyOf prompt-field-password
+        - !KeyOf prompt-field-password-repeat
+
+  - identifiers:
+      name: portal-invite-prompt-details
+    id: prompt-stage-details
+    model: authentik_stages_prompt.promptstage
+    attrs:
+      fields:
+        - !KeyOf prompt-field-name
+        - !KeyOf prompt-field-email
+
+  - identifiers:
+      name: portal-invite-user-write
+    id: user-write-stage
+    model: authentik_stages_user_write.userwritestage
+    attrs:
+      user_creation_mode: always_create
+      user_type: external
+      user_path_template: users/external
+
+  - identifiers:
+      name: portal-invite-user-login
+    id: user-login-stage
+    model: authentik_stages_user_login.userloginstage
+
+  - identifiers:
+      order: 0
+      stage: !KeyOf invitation-stage
+      target: !KeyOf flow
+    id: binding-invitation
+    model: authentik_flows.flowstagebinding
+    attrs:
+      re_evaluate_policies: true
+
+  - identifiers:
+      order: 1
+      stage: !KeyOf prompt-stage-credentials
+      target: !KeyOf flow
+    id: binding-credentials
+    model: authentik_flows.flowstagebinding
+
+  - identifiers:
+      order: 2
+      stage: !KeyOf prompt-stage-details
+      target: !KeyOf flow
+    id: binding-details
+    model: authentik_flows.flowstagebinding
+
+  - identifiers:
+      order: 3
+      stage: !KeyOf user-write-stage
+      target: !KeyOf flow
+    id: binding-write
+    model: authentik_flows.flowstagebinding
+
+  - identifiers:
+      order: 4
+      stage: !KeyOf user-login-stage
+      target: !KeyOf flow
+    id: binding-login
+    model: authentik_flows.flowstagebinding

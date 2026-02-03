@@ -1,0 +1,132 @@
+version: '3.9'
+
+services:
+  authentik-postgres:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${AUTHENTIK_POSTGRES_PASSWORD}
+    volumes:
+      - authentik-db:/var/lib/postgresql/data
+
+  authentik-redis:
+    image: redis:7
+    restart: unless-stopped
+
+  authentik-server:
+    image: ghcr.io/goauthentik/server:latest
+    restart: unless-stopped
+    command: server
+    depends_on:
+      - authentik-postgres
+      - authentik-redis
+    environment:
+      AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY}
+      AUTHENTIK_POSTGRESQL__HOST: authentik-postgres
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_POSTGRES_PASSWORD}
+      AUTHENTIK_REDIS__HOST: authentik-redis
+      AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD}
+      AUTHENTIK_BOOTSTRAP_EMAIL: ${AUTHENTIK_BOOTSTRAP_EMAIL}
+      AUTHENTIK_BOOTSTRAP_TOKEN: ${AUTHENTIK_BOOTSTRAP_TOKEN}
+    ports:
+      - '9000:9000'
+      - '9443:9443'
+    volumes:
+      - authentik-media:/media
+      - ./blueprints:/blueprints/custom:ro,z
+
+  authentik-worker:
+    image: ghcr.io/goauthentik/server:latest
+    restart: unless-stopped
+    command: worker
+    depends_on:
+      - authentik-postgres
+      - authentik-redis
+    environment:
+      AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY}
+      AUTHENTIK_POSTGRESQL__HOST: authentik-postgres
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_POSTGRES_PASSWORD}
+      AUTHENTIK_REDIS__HOST: authentik-redis
+      AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD}
+      AUTHENTIK_BOOTSTRAP_EMAIL: ${AUTHENTIK_BOOTSTRAP_EMAIL}
+      AUTHENTIK_BOOTSTRAP_TOKEN: ${AUTHENTIK_BOOTSTRAP_TOKEN}
+    volumes:
+      - authentik-media:/media
+      - ./blueprints:/blueprints/custom:ro,z
+
+  portal-db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: ${PORTAL_DB_PASSWORD}
+    volumes:
+      - portal-db:/var/lib/postgresql/data
+      - ./docker/portal-db-init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+
+  portal-redis:
+    image: redis:7
+    restart: unless-stopped
+
+  portal-api:
+    build:
+      context: ./apps/api
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgres://portal:${PORTAL_DB_PASSWORD}@portal-db:5432/portal
+      SESSION_SECRET: ${PORTAL_SESSION_SECRET}
+      PORTAL_SESSION_TTL_SECONDS: ${PORTAL_SESSION_TTL_SECONDS}
+      PORTAL_REDIS_URL: ${PORTAL_REDIS_URL}
+      WEB_ORIGIN: ${PORTAL_WEB_ORIGIN}
+      PORTAL_BASE_URL: ${PORTAL_BASE_URL}
+      AUTHENTIK_BASE_URL: ${AUTHENTIK_BASE_URL}
+      AUTHENTIK_ISSUER: ${AUTHENTIK_ISSUER}
+      AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID}
+      AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET}
+      AUTHENTIK_CALLBACK_URL: ${AUTHENTIK_CALLBACK_URL}
+      AUTHENTIK_API_TOKEN: ${AUTHENTIK_API_TOKEN}
+      AUTHENTIK_FLOW_UUID: ${AUTHENTIK_FLOW_UUID}
+      AUTHENTIK_FLOW_SLUG: ${AUTHENTIK_FLOW_SLUG}
+      AUTHENTIK_ADMIN_GROUP: ${AUTHENTIK_ADMIN_GROUP}
+      JELLYFIN_BASE_URL: ${JELLYFIN_BASE_URL}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY}
+    depends_on:
+      - portal-db
+      - portal-redis
+    ports:
+      - '3001:3001'
+
+  portal-web:
+    build:
+      context: ./apps/web
+      args:
+        VITE_API_URL: ${PORTAL_API_URL}
+    restart: unless-stopped
+    ports:
+      - '3000:80'
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports:
+      - '8096:8096'
+    volumes:
+      - jellyfin-config:/config
+      - jellyfin-cache:/cache
+      - ./docker/jellyfin-media:/media:Z
+
+volumes:
+  authentik-db:
+  authentik-media:
+  portal-db:
+  jellyfin-config:
+  jellyfin-cache:

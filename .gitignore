@@ -1,0 +1,22 @@
+# Secrets
+.env
+
+# Dependencies
+node_modules/
+
+# Build output
+apps/web/dist/
+
+# Docker volumes / local media
+docker/jellyfin-media/
+
+# IDE / editor
+.claude/
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

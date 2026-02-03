@@ -1,0 +1,38 @@
+services:
+  portal-web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./apps/web/src:/app/src:z
+      - ./apps/web/index.html:/app/index.html:z
+    environment:
+      VITE_API_URL: ${PORTAL_API_URL}
+    ports:
+      - '3002:3000'
+
+  portal-api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./apps/api/src:/app/src:z
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgres://portal:${PORTAL_DB_PASSWORD}@portal-db:5432/portal
+      SESSION_SECRET: ${PORTAL_SESSION_SECRET}
+      PORTAL_SESSION_TTL_SECONDS: ${PORTAL_SESSION_TTL_SECONDS}
+      PORTAL_REDIS_URL: ${PORTAL_REDIS_URL}
+      WEB_ORIGIN: ${PORTAL_WEB_ORIGIN}
+      PORTAL_BASE_URL: ${PORTAL_BASE_URL}
+      AUTHENTIK_BASE_URL: ${AUTHENTIK_BASE_URL}
+      AUTHENTIK_ISSUER: ${AUTHENTIK_ISSUER}
+      AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID}
+      AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET}
+      AUTHENTIK_CALLBACK_URL: ${AUTHENTIK_CALLBACK_URL}
+      AUTHENTIK_API_TOKEN: ${AUTHENTIK_API_TOKEN}
+      AUTHENTIK_FLOW_UUID: ${AUTHENTIK_FLOW_UUID}
+      AUTHENTIK_FLOW_SLUG: ${AUTHENTIK_FLOW_SLUG}
+      AUTHENTIK_ADMIN_GROUP: ${AUTHENTIK_ADMIN_GROUP}
+      JELLYFIN_BASE_URL: ${JELLYFIN_BASE_URL}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY}
